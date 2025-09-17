@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+  <style>html, body {width: 100%; height: 100%; margin: 0; padding: 0;}</style>
+  <style>#map {position:absolute; top:0; bottom:0; right:0; left:0;}</style>
+
+  <!-- libs -->
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.6.0/dist/leaflet.js"></script>
+  <script src="https://code.jquery.com/jquery-1.12.4.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.2.0/js/bootstrap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.6.0/dist/leaflet.css"/>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.2.0/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.2.0/css/bootstrap-theme.min.css"/>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+  <!-- Leaflet.heat -->
+  <script src="https://cdn.jsdelivr.net/gh/python-visualization/folium@master/folium/templates/leaflet_heat.min.js"></script>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script>
+    // ⬇️ COORDINATES (replace this array on each update) ⬇️
+    let coords = [
+      [40.46603, -105.25587],
+      [40.48662, -105.25747],
+      [40.36489, -105.28459],
+      [40.08298, -105.58371],
+      [40.14201, -105.60804],
+      [40.36523, -105.29071],
+      [40.36838, -105.29715],
+      [40.36411, -105.28832],
+      [40.19759, -105.41154],
+      [40.40746, -105.29481],
+      [40.24705, -105.41148],
+      [40.24255, -105.41199],
+      [40.23338, -105.41276],
+      [40.23189, -105.41088],
+      [40.43113, -105.40391],
+      [40.47688, -105.26556],
+      [40.43639, -105.42113],
+      [40.07725, -105.57784],
+      [40.08693, -105.60338],
+      [40.08693, -105.60338],
+      [40.08693, -105.60338],
+      [40.30826, -105.42679],
+      [40.33838, -105.41752],
+      [40.26903, -105.43815],
+      [40.36230, -105.33909],
+      [40.35902, -105.35172],
+      [40.33825, -105.45720],
+      [40.35449, -105.42524],
+      [40.32802, -105.44904],
+      [40.33659, -105.41782],
+      [40.33260, -105.39438],
+      [40.33061, -105.38716],
+      [40.32627, -105.39977],
+      [40.33433, -105.39266],
+      [40.33187, -105.38271],
+      [40.33534, -105.39555],
+      [40.26829, -105.36279],
+      [40.53293, -105.39039],
+      [40.54828, -105.40971],
+      [40.54828, -105.40971],
+      [40.53316, -105.38064],
+      [40.54658, -105.37643],
+      [40.53554, -105.41550],
+      [40.51120, -105.40965],
+      [40.55442, -105.41317],
+      [40.54573, -105.37466]
+    ];
+    // ⬆️ COORDINATES ⬆️
+
+    const fallbackCenter = [40.40, -105.41];
+    const MAX_FIT_ZOOM = 13; // cap max zoom after fitBounds
+
+    // Base map
+    const map = L.map("map", {
+      center: coords.length ? coords[0] : fallbackCenter,
+      zoom: 11,
+      zoomControl: true,
+      maxZoom: 18
+    });
+
+    const esriTopo = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Esri", maxZoom: 18 }
+    ).addTo(map);
+
+    // Layers
+    const heatLayer = L.heatLayer([], { radius: 55, blur: 40, minOpacity: 0.4 });
+    const gpsMarkers = L.layerGroup();
+    const trailsLayer = L.layerGroup();
+
+    const overlays = {
+      "Heatmap": heatLayer,
+      "GPS Markers": gpsMarkers,
+      "Trails": trailsLayer
+    };
+    L.control.layers({ "Esri Topo": esriTopo }, overlays, { collapsed: false, position: "topright" }).addTo(map);
+
+    heatLayer.addTo(map);
+    gpsMarkers.addTo(map);
+
+    function refreshPoints(points){
+      gpsMarkers.clearLayers();
+      heatLayer.setLatLngs([]);
+
+      points.forEach(function(pt){
+        L.circleMarker(pt, {
+          color: "black",
+          fillColor: "white",
+          fillOpacity: 0.7,
+          radius: 5,
+          weight: 3
+        })
+        .bindPopup(pt[0].toFixed(5) + ", " + pt[1].toFixed(5)) // plain coordinates
+        .addTo(gpsMarkers);
+      });
+
+      heatLayer.setLatLngs(points);
+
+      if(points.length){
+        const bounds = L.latLngBounds(points);
+        map.fitBounds(bounds, { padding: [20, 20] });
+        if (map.getZoom() > MAX_FIT_ZOOM) map.setZoom(MAX_FIT_ZOOM);
+      } else {
+        map.setView(fallbackCenter, 11);
+      }
+    }
+
+    // Initial render
+    refreshPoints(coords);
+  </script>
+</body>
+</html>
